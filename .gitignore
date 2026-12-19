@@ -1,0 +1,6 @@
+/bin/
+/dist/
+*.log
+.metagpt-go/
+config.yaml
+/workspace/
