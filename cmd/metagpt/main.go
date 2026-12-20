@@ -27,16 +27,108 @@ import (
 const appName = "metagpt-go"
 
 func main() {
-	if len(os.Args) < 2 {
-		if err := interactiveCmd(); err != nil {
+	args := os.Args[1:]
+
+	// Known subcommands that handle their own flags
+	subcommands := map[string]bool{
+		"run": true, "tui": true, "version": true, "help": true,
+		"-h": true, "--help": true, "interactive": true, "repl": true, "shell": true,
+	}
+
+	firstArg := ""
+	if len(args) > 0 {
+		firstArg = args[0]
+	}
+
+	// If no subcommand (or first arg is a flag), run interactive mode with global flags
+	if len(args) == 0 || !subcommands[firstArg] || strings.HasPrefix(firstArg, "-") {
+		// Parse global flags from all args
+		globalCfgPath := ""
+		globalProvider := ""
+		globalModel := ""
+		globalBaseURL := ""
+
+		nonFlagArgs := []string{}
+		for i := 0; i < len(args); i++ {
+			a := args[i]
+			switch a {
+			case "--config":
+				if i+1 < len(args) {
+					globalCfgPath = args[i+1]
+					i++
+				}
+			case "--provider":
+				if i+1 < len(args) {
+					globalProvider = args[i+1]
+					i++
+				}
+			case "--model":
+				if i+1 < len(args) {
+					globalModel = args[i+1]
+					i++
+				}
+			case "--base-url":
+				if i+1 < len(args) {
+					globalBaseURL = args[i+1]
+					i++
+				}
+			default:
+				if strings.HasPrefix(a, "-") && strings.Contains(a, "=") {
+					parts := strings.SplitN(a, "=", 2)
+					switch parts[0] {
+					case "--config":
+						globalCfgPath = parts[1]
+					case "--provider":
+						globalProvider = parts[1]
+					case "--model":
+						globalModel = parts[1]
+					case "--base-url":
+						globalBaseURL = parts[1]
+					default:
+						nonFlagArgs = append(nonFlagArgs, a)
+					}
+				} else {
+					nonFlagArgs = append(nonFlagArgs, a)
+				}
+			}
+		}
+
+		// If there's a known subcommand among non-flag args, dispatch to it
+		if len(nonFlagArgs) > 0 && subcommands[nonFlagArgs[0]] {
+			switch nonFlagArgs[0] {
+			case "run":
+				// Re-parse original args for runCmd (it has its own --config flag)
+				runCmd(args[1:])
+			case "tui":
+				if err := tea.NewProgram(tui.NewModel()).Start(); err != nil {
+					fmt.Fprintln(os.Stderr, "tui error:", err)
+					os.Exit(1)
+				}
+			case "version":
+				fmt.Println(appName + " v0.2.0")
+			case "help", "-h", "--help":
+				usage()
+			case "interactive", "repl", "shell":
+				if err := interactiveCmd(globalCfgPath, globalProvider, globalModel, globalBaseURL); err != nil {
+					fmt.Fprintln(os.Stderr, "error:", err)
+					os.Exit(1)
+				}
+			}
+			return
+		}
+
+		// Interactive mode
+		if err := interactiveCmd(globalCfgPath, globalProvider, globalModel, globalBaseURL); err != nil {
 			fmt.Fprintln(os.Stderr, "error:", err)
 			os.Exit(1)
 		}
 		return
 	}
-	switch os.Args[1] {
+
+	// Known subcommand
+	switch firstArg {
 	case "run":
-		runCmd(os.Args[2:])
+		runCmd(args[1:])
 	case "tui":
 		if err := tea.NewProgram(tui.NewModel()).Start(); err != nil {
 			fmt.Fprintln(os.Stderr, "tui error:", err)
@@ -46,14 +138,9 @@ func main() {
 		fmt.Println(appName + " v0.2.0")
 	case "help", "-h", "--help":
 		usage()
-	case "interactive", "repl", "shell":
-		if err := interactiveCmd(); err != nil {
-			fmt.Fprintln(os.Stderr, "error:", err)
-			os.Exit(1)
-		}
 	default:
 		// allow: metagpt "idea"
-		runCmd(os.Args[1:])
+		runCmd(args)
 	}
 }
 
@@ -87,7 +174,7 @@ Slash commands (in interactive mode):
 
 // ---- interactive REPL with slash commands ----
 
-func interactiveCmd() error {
+func interactiveCmd(cfgPath, outerProvider, outerModel, outerBaseURL string) error {
 	store := session.DefaultStore()
 	reg := command.NewRegistry()
 
@@ -116,12 +203,21 @@ func interactiveCmd() error {
 		if cur == nil {
 			return fmt.Errorf("no active session. Use /new to create one")
 		}
-		cfg, err := config.Load("")
+		cfg, err := config.Load(cfgPath)
 		if err != nil {
 			return err
 		}
 		provider := providerFor(cur)
 		model := modelFor(cur)
+		if outerProvider != "" {
+			provider = outerProvider
+		}
+		if outerModel != "" {
+			model = outerModel
+		}
+		if outerBaseURL != "" {
+			cfg.LLM.BaseURL = outerBaseURL
+		}
 		cfg.LLM.Provider = provider
 		cfg.LLM.Model = model
 
