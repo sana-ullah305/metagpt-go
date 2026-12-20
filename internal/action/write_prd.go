@@ -40,7 +40,7 @@ func (a WritePRD) Run(ctx context.Context, ac Context, in []message.Message) (me
 		system := "You are a Product Manager. Produce a clear, structured Product Requirement Document (PRD) in Markdown. Include: Original Requirements, Product Goals, User Stories, Functional Requirements, Non-Functional Requirements, Acceptance Criteria. Be concrete but concise."
 		rsp, ferr := Chat(ctx, ac, system, "Write a PRD for the following requirement:\n\n"+req)
 		if ferr != nil {
-			return message.Message{}, err
+			return message.Message{}, ferr
 		}
 		return SaveWorkspace(ac, "docs/prd.md", rsp, a.Name())
 	}

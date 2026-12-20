@@ -126,7 +126,10 @@ func (e *Environment) RunRound(ctx context.Context, ac action.Context) (int, err
 		if hasProcessedRole(r, lastObs.ID) {
 			continue
 		}
-		msgs, err := r.Act(ctx, ac, observed)
+		// Pass the FULL history as action context so downstream roles can
+		// resolve upstream artifacts (PRD/design/tasks) via findByCause.
+		// `observed` is only used for the react gate and trigger tracking.
+		msgs, err := r.Act(ctx, ac, history)
 		if err != nil {
 			return produced, err
 		}

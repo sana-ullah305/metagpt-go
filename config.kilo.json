@@ -1,0 +1,10 @@
+{
+  "llm": {
+    "provider": "openai",
+    "model": "kilo-auto/free",
+    "base_url": "https://ai-gateway.kilo.ai/api/v1",
+    "api_key": "$KILOAI_API_KEY",
+    "temperature": 0.2,
+    "max_tokens": 2048
+  }
+}
