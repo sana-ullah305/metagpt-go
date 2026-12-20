@@ -13,6 +13,7 @@ Every Python file in the upstream `metagpt/` package has a corresponding Go file
 - ✅ Working "software company" SOP: ProductManager → Architect → ProjectManager → Engineer (PRD → Design → Tasks → Code)
 - ✅ CLI: `metagpt run "<idea>"` with `--out`, `--provider`, `--model`, `--base-url`, `--n-round`, `--config`
 - ✅ TUI: `metagpt tui` — interactive Bubble Tea dashboard (role status, message log, live run output)
+- ✅ Interactive REPL: `metagpt` — session management with slash commands (`/models`, `/new`, `/session`, `/exit`, etc.)
 - 🚧 Ext/third-party integrations (browser, TTS, Android, Minecraft, Werewolf, Stanford Town, AFlow, SELa, SPO, etc.) are compilable stubs preserving structure
 
 ## Quick start
@@ -72,6 +73,41 @@ Controls:
 
 The dashboard shows a live message log, per-role status (Product Manager, Architect, Project Manager, Engineer), and recent logs. Requires a real terminal (TTY).
 
+### Interactive REPL (session management)
+
+Run without arguments to start the interactive REPL with OpenCode-style slash commands:
+
+```bash
+./bin/metagpt
+```
+
+The REPL persists sessions to `~/.local/share/metagpt-go/sessions/` (or `$XDG_DATA_HOME/metagpt-go/sessions`).
+
+Slash commands:
+
+| Command | Description |
+|---------|-------------|
+| `/models` | List available LLM providers |
+| `/model <provider> [model]` | Set/show provider & model for current session |
+| `/new [idea]` | Create a new session |
+| `/session` | Show current session |
+| `/session list` | List all sessions |
+| `/session switch <id>` | Switch to a session |
+| `/session delete <id>` | Delete a session |
+| `/help` | Show help |
+| `/exit`, `/quit` | Leave the REPL |
+
+Any non-slash line is treated as a project idea and runs the agent team immediately, saving results to the current session.
+
+Example:
+```bash
+./bin/metagpt
+> /new
+> Build a CLI todo app in Go
+> /session list
+> /exit
+```
+
 ## Architecture (Go)
 
 - `cmd/metagpt` — CLI entrypoint
@@ -84,7 +120,7 @@ The dashboard shows a live message log, per-role status (Product Manager, Archit
 - `internal/env` — environment, pub/sub routing, round runner
 - `internal/team` — team runner (rounds, investment)
 - `internal/memory` — in-memory message store with indexing
-- `internal/consts`, `internal/context`, `internal/logs`, `internal/utils`, `internal/tools`, `internal/documentstore`, `internal/rag`, `internal/prompts`, `internal/strategy`, `internal/base`, `internal/exppool`, `internal/learn`, `internal/management`, `internal/skills`, `internal/subscription`, `internal/document`, `internal/repo_parser`, `internal/environment/*`, `internal/ext/*`, `internal/tui`
+- `internal/consts`, `internal/context`, `internal/logs`, `internal/utils`, `internal/tools`, `internal/documentstore`, `internal/rag`, `internal/prompts`, `internal/strategy`, `internal/base`, `internal/exppool`, `internal/learn`, `internal/management`, `internal/skills`, `internal/subscription`, `internal/document`, `internal/repo_parser`, `internal/environment/*`, `internal/ext/*`, `internal/tui`, `internal/command`, `internal/session`
 
 ## Migration notes
 
