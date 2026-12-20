@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	tea "github.com/charmbracelet/bubbletea"
 	"github.com/sana-ullah305/metagpt-go/internal/action"
 	"github.com/sana-ullah305/metagpt-go/internal/config"
 	"github.com/sana-ullah305/metagpt-go/internal/llm"
@@ -16,6 +17,7 @@ import (
 	_ "github.com/sana-ullah305/metagpt-go/internal/provider/openai"
 	"github.com/sana-ullah305/metagpt-go/internal/role"
 	"github.com/sana-ullah305/metagpt-go/internal/team"
+	"github.com/sana-ullah305/metagpt-go/internal/tui"
 )
 
 func main() {
@@ -26,6 +28,12 @@ func main() {
 	switch os.Args[1] {
 	case "run":
 		runCmd(os.Args[2:])
+	case "tui":
+		m := tui.NewModel()
+		if err := tea.NewProgram(m).Start(); err != nil {
+			fmt.Fprintln(os.Stderr, "tui error:", err)
+			os.Exit(1)
+		}
 	case "version":
 		fmt.Println("metagpt-go v0.1.0")
 	case "help", "-h", "--help":
@@ -41,11 +49,13 @@ func usage() {
 
 Usage:
   metagpt run "<idea>" [--out DIR] [--config FILE] [--provider NAME] [--model NAME] [--n-round N]
+  metagpt tui
   metagpt version
 
 Examples:
   metagpt run "Create a 2048 game" --out ./workspace/2048
-  metagpt run "Build a CLI todo app" --provider mock --out ./workspace/todo`)
+  metagpt run "Build a CLI todo app" --provider mock --out ./workspace/todo
+  metagpt tui`)
 }
 
 func runCmd(args []string) {

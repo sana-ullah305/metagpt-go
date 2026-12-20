@@ -12,6 +12,7 @@ Every Python file in the upstream `metagpt/` package has a corresponding Go file
 - ✅ OpenAI-compatible LLM provider (real HTTP client) + mock provider for offline/demo runs
 - ✅ Working "software company" SOP: ProductManager → Architect → ProjectManager → Engineer (PRD → Design → Tasks → Code)
 - ✅ CLI: `metagpt run "<idea>"` with `--out`, `--provider`, `--model`, `--base-url`, `--n-round`, `--config`
+- ✅ TUI: `metagpt tui` — interactive Bubble Tea dashboard (role status, message log, live run output)
 - 🚧 Ext/third-party integrations (browser, TTS, Android, Minecraft, Werewolf, Stanford Town, AFlow, SELa, SPO, etc.) are compilable stubs preserving structure
 
 ## Quick start
@@ -56,6 +57,21 @@ Offline demo (no API key):
 
 Artifacts (PRD, design, tasks, generated code) are written to the output workspace.
 
+### TUI (interactive dashboard)
+
+Launch the interactive Bubble Tea dashboard:
+
+```bash
+./bin/metagpt tui
+```
+
+Controls:
+- **Tab** — toggle input focus
+- **Enter** — submit idea and run the agent team
+- **q / Esc / Ctrl+C** — quit
+
+The dashboard shows a live message log, per-role status (Product Manager, Architect, Project Manager, Engineer), and recent logs. Requires a real terminal (TTY).
+
 ## Architecture (Go)
 
 - `cmd/metagpt` — CLI entrypoint
@@ -68,7 +84,7 @@ Artifacts (PRD, design, tasks, generated code) are written to the output workspa
 - `internal/env` — environment, pub/sub routing, round runner
 - `internal/team` — team runner (rounds, investment)
 - `internal/memory` — in-memory message store with indexing
-- `internal/consts`, `internal/context`, `internal/logs`, `internal/utils`, `internal/tools`, `internal/documentstore`, `internal/rag`, `internal/prompts`, `internal/strategy`, `internal/base`, `internal/exppool`, `internal/learn`, `internal/management`, `internal/skills`, `internal/subscription`, `internal/document`, `internal/repo_parser`, `internal/environment/*`, `internal/ext/*`
+- `internal/consts`, `internal/context`, `internal/logs`, `internal/utils`, `internal/tools`, `internal/documentstore`, `internal/rag`, `internal/prompts`, `internal/strategy`, `internal/base`, `internal/exppool`, `internal/learn`, `internal/management`, `internal/skills`, `internal/subscription`, `internal/document`, `internal/repo_parser`, `internal/environment/*`, `internal/ext/*`, `internal/tui`
 
 ## Migration notes
 
