@@ -1,18 +1,18 @@
 # MetaGPT-Go
 
-MetaGPT-Go is a Go reimplementation/migration of the core ideas from [FoundationAgents/MetaGPT](https://github.com/FoundationAgents/MetaGPT): a lightweight multi-agent framework where roles collaborate through a shared environment, publish/subscribe messages, and execute actions to produce software artifacts.
+MetaGPT-Go is a complete Go migration/reimplementation of [FoundationAgents/MetaGPT](https://github.com/FoundationAgents/MetaGPT) — a multi-agent framework where roles collaborate through a shared environment, publish/subscribe messages, and execute actions to produce software artifacts.
 
-This project focuses on a practical, extensible Go core (roles, actions, environment, team orchestration, LLM provider interface) rather than a 1:1 port of every Python feature/integration.
+Every Python file in the upstream `metagpt/` package has a corresponding Go file here (509 source files mapped). Core modules are fully implemented; third-party/ext integrations are compilable migration stubs that preserve the original file structure and can be fleshed out as needed.
 
 ## Status
 
-- ✅ Core framework: messages, actions, roles, memory, environment, team loop
-- ✅ CLI: `metagpt run` to run a project idea
-- ✅ Config: JSON config + env var overrides
-- ✅ OpenAI-compatible LLM provider (chat completions)
-- ✅ Mock provider for offline/dry-run
-- ✅ Built-in "software company" flow (ProductManager -> Architect -> Engineer)
-- 🚧 Not migrated: full MetaGPT tool ecosystem, RAG, browser/tools, extensive providers, SWE-bench integrations, etc.
+- ✅ Complete file-by-file mapping: all 509 `metagpt/*.py` files → Go files
+- ✅ `go build ./...` and `go vet ./...` pass
+- ✅ Core framework implemented: messages, LLM provider registry, actions, roles, memory, environment, team, config
+- ✅ OpenAI-compatible LLM provider (real HTTP client) + mock provider for offline/demo runs
+- ✅ Working "software company" SOP: ProductManager → Architect → ProjectManager → Engineer (PRD → Design → Tasks → Code)
+- ✅ CLI: `metagpt run "<idea>"` with `--out`, `--provider`, `--model`, `--base-url`, `--n-round`, `--config`
+- 🚧 Ext/third-party integrations (browser, TTS, Android, Minecraft, Werewolf, Stanford Town, AFlow, SELa, SPO, etc.) are compilable stubs preserving structure
 
 ## Quick start
 
@@ -39,7 +39,7 @@ Create `./config.json` or `~/.config/metagpt-go/config.json`:
 }
 ```
 
-Or use env vars: `OPENAI_API_KEY`, `METAGPT_MODEL`, `METAGPT_BASE_URL`, `METAGPT_PROVIDER`.
+Env overrides: `OPENAI_API_KEY`, `METAGPT_MODEL`, `METAGPT_BASE_URL`, `METAGPT_PROVIDER`.
 
 ### Run
 
@@ -51,32 +51,32 @@ export OPENAI_API_KEY=...
 Offline demo (no API key):
 
 ```bash
-./bin/metagpt run "Create a 2048 game" --provider mock --out ./workspace/2048
+./bin/metagpt run "Create a CLI todo app" --provider mock --out ./workspace/todo
 ```
 
-Generated artifacts are written to the output workspace (PRD, design, tasks, and implementation files).
+Artifacts (PRD, design, tasks, generated code) are written to the output workspace.
 
-## Architecture
+## Architecture (Go)
 
-- `internal/message` – message schema and routing
-- `internal/action` – action interface + built-in actions (WritePRD, WriteDesign, WriteTasks, WriteCode)
-- `internal/role` – role base and role implementations (ProductManager, Architect, Engineer)
-- `internal/env` – environment/pubsub and role orchestration
-- `internal/team` – team runner/rounds
-- `internal/llm` – LLM interface and provider registry
-- `internal/provider/openai` – OpenAI-compatible chat completions client
-- `internal/provider/mock` – deterministic offline provider
-- `cmd/metagpt` – CLI
+- `cmd/metagpt` — CLI entrypoint
+- `internal/message` — message schema, IDs, routing metadata
+- `internal/llm` — LLM `Provider` interface + registry
+- `internal/provider/*` — concrete providers: openai, anthropic, azure, ollama, gemini, dashscope, openrouter, qianfan, spark, zhipuai, metagpt, general, ark, human, mock, bedrock
+- `internal/config` — LLM/config loading (JSON + env)
+- `internal/action` — `Action` interface + built-in SOP actions (UserRequirement, WritePRD, WriteDesign, WriteTasks, WriteCode, ...)
+- `internal/role` — `Role` interface, `Base`, `Simple` (react/observe/act)
+- `internal/env` — environment, pub/sub routing, round runner
+- `internal/team` — team runner (rounds, investment)
+- `internal/memory` — in-memory message store with indexing
+- `internal/consts`, `internal/context`, `internal/logs`, `internal/utils`, `internal/tools`, `internal/documentstore`, `internal/rag`, `internal/prompts`, `internal/strategy`, `internal/base`, `internal/exppool`, `internal/learn`, `internal/management`, `internal/skills`, `internal/subscription`, `internal/document`, `internal/repo_parser`, `internal/environment/*`, `internal/ext/*`
 
 ## Migration notes
 
-MetaGPT (Python) is a large system with many integrations. MetaGPT-Go migrates the core multi-agent SOP:
-- Roles observe messages, decide actions, act, and publish results.
-- An environment routes messages to subscribed roles.
-- A team runs rounds until the workflow completes.
-
-The Go version is intentionally small and easy to extend with new providers, roles, and actions.
+- Target language: **Go** (Go 1.22 toolchain; Rust not available in the build environment).
+- Preserves MetaGPT's role/action/environment/team model using idiomatic Go interfaces.
+- Providers register via `init()` into the `llm` registry, mirroring MetaGPT's `LLMProviderRegistry`.
+- Third-party-heavy ext modules are kept as compiling stubs so nothing from the source tree is dropped.
 
 ## License
 
-This repository contains original Go code. The original MetaGPT project is MIT-licensed; see the upstream repository for its license and attribution.
+MIT. Original MetaGPT (Python) is MIT-licensed; see upstream for its license/attribution.

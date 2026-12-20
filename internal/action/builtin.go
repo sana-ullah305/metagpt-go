@@ -3,40 +3,19 @@ package action
 import (
 	"context"
 	"fmt"
-	"os"
-	"path/filepath"
 	"strings"
 
 	"github.com/sana-ullah305/metagpt-go/internal/message"
 )
 
-func lastContent(msgs []message.Message) string {
-	for i := len(msgs) - 1; i >= 0; i-- {
-		if strings.TrimSpace(msgs[i].Content) != "" {
-			return msgs[i].Content
-		}
-	}
-	return ""
-}
-
+// Deprecated internal aliases kept for the original builtin actions; new
+// actions use the exported helpers in helpers.go.
+func lastContent(msgs []message.Message) string { return LastContent(msgs) }
 func findByCause(msgs []message.Message, cause string) string {
-	for i := len(msgs) - 1; i >= 0; i-- {
-		if msgs[i].CauseBy == cause {
-			return msgs[i].Content
-		}
-	}
-	return ""
+	return FindByCause(msgs, cause)
 }
-
 func writeFile(workspace, rel, content string) (string, error) {
-	path := filepath.Join(workspace, rel)
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return "", err
-	}
-	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
-		return "", err
-	}
-	return path, nil
+	return WriteFile(workspace, rel, content)
 }
 
 type UserRequirement struct{ Content string }
@@ -44,24 +23,6 @@ type UserRequirement struct{ Content string }
 func (a UserRequirement) Name() string { return "UserRequirement" }
 func (a UserRequirement) Run(ctx context.Context, ac Context, in []message.Message) (message.Message, error) {
 	return message.New(a.Content).WithCause(a.Name()), nil
-}
-
-type WritePRD struct{}
-
-func (a WritePRD) Name() string { return "WritePRD" }
-func (a WritePRD) Run(ctx context.Context, ac Context, in []message.Message) (message.Message, error) {
-	req := lastContent(in)
-	system := "You are a Product Manager. Produce a clear, structured Product Requirement Document (PRD) in Markdown. Include: Original Requirements, Product Goals, User Stories, Functional Requirements, Non-Functional Requirements, Acceptance Criteria. Be concrete but concise."
-	user := "Write a PRD for the following requirement:\n\n" + req
-	_, reqLLM := Prompt(ac, system, user)
-	resp, err := ac.LLM.Chat(ctx, reqLLM)
-	if err != nil {
-		return message.Message{}, err
-	}
-	if ac.Workspace != "" {
-		_, _ = writeFile(ac.Workspace, "docs/prd.md", resp.Content)
-	}
-	return message.New(resp.Content).WithCause(a.Name()), nil
 }
 
 type WriteDesign struct{}
@@ -138,40 +99,4 @@ func (a WriteCode) Run(ctx context.Context, ac Context, in []message.Message) (m
 	return message.New("Generated files:\n- " + strings.Join(names, "\n- ")).WithCause(a.Name()), nil
 }
 
-func parseFiles(s string) map[string]string {
-	lines := strings.Split(s, "\n")
-	out := map[string]string{}
-	var cur string
-	var buf []string
-	flush := func() {
-		if cur == "" {
-			return
-		}
-		content := strings.TrimPrefix(strings.Join(buf, "\n"), "\n")
-		out[cur] = content
-	}
-	for _, line := range lines {
-		if strings.HasPrefix(line, "=== FILE:") && strings.HasSuffix(strings.TrimSpace(line), "===") {
-			flush()
-			name := strings.TrimSpace(strings.TrimPrefix(line, "=== FILE:"))
-			name = strings.TrimSpace(strings.TrimSuffix(name, "==="))
-			name = strings.TrimSpace(name)
-			name = strings.TrimPrefix(name, "./")
-			cur = name
-			buf = nil
-			continue
-		}
-		if cur != "" {
-			buf = append(buf, line)
-		}
-	}
-	flush()
-	// basic safety: drop absolute/parent paths
-	for k := range out {
-		clean := filepath.Clean(k)
-		if strings.HasPrefix(clean, "..") || filepath.IsAbs(clean) || clean == "." {
-			delete(out, k)
-		}
-	}
-	return out
-}
+func parseFiles(s string) map[string]string { return ParseFiles(s) }

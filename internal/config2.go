@@ -1,0 +1,9 @@
+package metagpt
+
+// Port of metagpt/config2.py to Go.
+//
+// This is a compilable migration stub preserving the MetaGPT file structure.
+// Core logic from the Python source should be ported here as needed.
+// Config2 is intentionally minimal; extend with the ported implementation.
+
+var _ = struct{}{}

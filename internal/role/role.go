@@ -13,6 +13,8 @@ type Role interface {
 	Name() string
 	Profile() string
 	Watch() []string // action causes to react to; empty means react to user requirement
+	// Observe selects messages from history this role should react to.
+	Observe(history []message.Message) []message.Message
 	Act(ctx context.Context, ac action.Context, in []message.Message) ([]message.Message, error)
 	Memory() *memory.Memory
 }
@@ -21,16 +23,16 @@ type Base struct {
 	name    string
 	profile string
 	watch   []string
-	mem     memory.Memory
+	mem     *memory.Memory
 }
 
 func NewBase(name, profile string, watch []string) Base {
-	return Base{name: name, profile: profile, watch: append([]string{}, watch...)}
+	return Base{name: name, profile: profile, watch: append([]string{}, watch...), mem: memory.New()}
 }
 func (b *Base) Name() string           { return b.name }
 func (b *Base) Profile() string        { return b.profile }
 func (b *Base) Watch() []string        { return append([]string{}, b.watch...) }
-func (b *Base) Memory() *memory.Memory { return &b.mem }
+func (b *Base) Memory() *memory.Memory { return b.mem }
 
 func (b *Base) Observe(history []message.Message) []message.Message {
 	if len(b.watch) == 0 {
